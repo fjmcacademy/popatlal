@@ -1,0 +1,780 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML Classification Lab</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 25px;
+    background: #f1f5f9;
+    font-family: Arial, sans-serif;
+    color: #172033;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+header {
+    background: #172554;
+    color: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+
+header p {
+    color: #cbd5e1;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px #0000000b;
+}
+
+h2 {
+    font-size: 19px;
+    margin-top: 0;
+}
+
+input, select {
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    width: 100%;
+    margin: 7px 0 13px;
+    font-size: 15px;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 11px 16px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 3px;
+}
+
+button:hover {
+    opacity: .85;
+}
+
+.danger {
+    background: #dc2626;
+}
+
+.secondary {
+    background: #475569;
+}
+
+.green {
+    background: #15803d;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+    gap: 12px;
+}
+
+.stat {
+    background: #eff6ff;
+    padding: 17px;
+    border-radius: 9px;
+}
+
+.stat h3 {
+    font-size: 13px;
+    color: #475569;
+}
+
+.stat strong {
+    font-size: 27px;
+    color: #1d4ed8;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 480px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+th {
+    background: #f8fafc;
+}
+
+.result {
+    background: #f0fdf4;
+    padding: 14px;
+    border-radius: 8px;
+    margin-top: 12px;
+}
+
+.progress {
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.bar {
+    height: 100%;
+    width: 0%;
+    background: #16a34a;
+}
+
+canvas {
+    width: 100%;
+    max-height: 300px;
+}
+
+.small {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.hidden {
+    display: none;
+}
+
+@media(max-width:600px) {
+    body { padding: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>Machine Learning Classification Lab</h1>
+    <p>Add Data → Train Model → Predict → Monitor Performance</p>
+    <b>Algorithm: Logistic Regression</b>
+</header>
+
+<!-- ADD DATA -->
+
+<div class="card">
+<h2>1. Add Student Dataset</h2>
+
+<label>Student Name</label>
+<input id="name" placeholder="Enter student name">
+
+<label>Sex</label>
+<select id="sex">
+    <option value="">Select Sex</option>
+    <option value="Female">Female</option>
+    <option value="Male">Male</option>
+</select>
+
+<button onclick="addStudent()">Save Student</button>
+
+<p id="message" class="small"></p>
+</div>
+
+<!-- DATASET -->
+
+<div class="card">
+<h2>2. Your Dataset</h2>
+
+<div class="stats">
+    <div class="stat">
+        <h3>Total Students</h3>
+        <strong id="total">0</strong>
+    </div>
+
+    <div class="stat">
+        <h3>Class A</h3>
+        <strong id="countA">0</strong>
+    </div>
+
+    <div class="stat">
+        <h3>Class B</h3>
+        <strong id="countB">0</strong>
+    </div>
+</div>
+
+<br>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Sex</th>
+<th>Class</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="dataset"></tbody>
+</table>
+</div>
+
+<br>
+<button class="danger" onclick="clearData()">Clear Dataset</button>
+<button class="secondary" onclick="downloadCSV()">Export CSV</button>
+</div>
+
+<!-- TRAINING -->
+
+<div class="card">
+<h2>3. Train Logistic Regression</h2>
+
+<p class="small">
+Target mapping: Female = Class A (0),
+Male = Class B (1).
+</p>
+
+<label>Training Iterations</label>
+<input type="number" id="iterations"
+value="2000" min="100" max="10000">
+
+<button class="green" onclick="trainModel()">
+Train Logistic Regression
+</button>
+
+<div id="trainingResult" class="result hidden">
+<h3>Training Completed</h3>
+<p id="trainingInfo"></p>
+</div>
+</div>
+
+<!-- PERFORMANCE -->
+
+<div class="card">
+<h2>4. Model Performance Monitoring</h2>
+
+<div class="stats">
+    <div class="stat">
+        <h3>Accuracy</h3>
+        <strong id="accuracy">--</strong>
+    </div>
+
+    <div class="stat">
+        <h3>Precision</h3>
+        <strong id="precision">--</strong>
+    </div>
+
+    <div class="stat">
+        <h3>Recall</h3>
+        <strong id="recall">--</strong>
+    </div>
+
+    <div class="stat">
+        <h3>Training Time</h3>
+        <strong id="time">--</strong>
+    </div>
+</div>
+
+<br>
+<h3>Training Progress / Loss</h3>
+<canvas id="lossChart" width="700" height="240"></canvas>
+
+<h3>Confusion Matrix</h3>
+<div id="matrix" class="result">
+Train the model first.
+</div>
+
+<p class="small">
+These metrics describe performance on the training dataset,
+not independent test performance.
+</p>
+</div>
+
+<!-- PREDICTION -->
+
+<div class="card">
+<h2>5. Predict New Student</h2>
+
+<input id="newName" placeholder="Enter new student name">
+
+<select id="newSex">
+    <option value="">Select Sex</option>
+    <option value="Female">Female</option>
+    <option value="Male">Male</option>
+</select>
+
+<button onclick="predictNew()">Predict Class</button>
+
+<div id="predictionResult" class="result hidden"></div>
+</div>
+
+<!-- RESULTS -->
+
+<div class="card">
+<h2>6. Training Predictions</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Actual Class</th>
+<th>Predicted Class</th>
+<th>Probability of B</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody id="predictions"></tbody>
+</table>
+</div>
+</div>
+
+</div>
+
+<script>
+
+// ===================================
+// 1. LOAD SAVED DATA
+// ===================================
+
+let students = JSON.parse(
+    localStorage.getItem("ml_students") || "[]"
+);
+
+let model = null;
+
+function saveData() {
+    localStorage.setItem(
+        "ml_students",
+        JSON.stringify(students)
+    );
+}
+
+// ===================================
+// 2. ADD STUDENT
+// ===================================
+
+function addStudent() {
+
+    const name = document.getElementById("name")
+        .value.trim();
+
+    const sex = document.getElementById("sex").value;
+
+    if (!name || !sex) {
+        alert("Please enter name and sex!");
+        return;
+    }
+
+    students.push({
+        name: name,
+        sex: sex,
+        target: sex === "Female" ? 0 : 1
+    });
+
+    saveData();
+
+    document.getElementById("name").value = "";
+    document.getElementById("sex").value = "";
+
+    document.getElementById("message").innerText =
+        "Student saved successfully!";
+
+    renderData();
+}
+
+// ===================================
+// 3. DISPLAY DATA
+// ===================================
+
+function renderData() {
+
+    let A = students.filter(s => s.target === 0);
+    let B = students.filter(s => s.target === 1);
+
+    document.getElementById("total").innerText =
+        students.length;
+
+    document.getElementById("countA").innerText =
+        A.length;
+
+    document.getElementById("countB").innerText =
+        B.length;
+
+    document.getElementById("dataset").innerHTML =
+        students.map((s,i) => `
+        <tr>
+            <td>${escapeHTML(s.name)}</td>
+            <td>${s.sex}</td>
+            <td>${s.target === 0 ? "A" : "B"}</td>
+            <td>
+            <button class="danger"
+            onclick="deleteStudent(${i})">Delete</button>
+            </td>
+        </tr>
+        `).join("");
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;",
+        '"':"&quot;", "'":"&#39;"
+    })[c]);
+}
+
+function deleteStudent(index) {
+    students.splice(index,1);
+    saveData();
+    model = null;
+    resetResults();
+    renderData();
+}
+
+function clearData() {
+    if (!confirm("Delete all saved students?")) return;
+
+    students = [];
+    model = null;
+
+    saveData();
+    resetResults();
+    renderData();
+}
+
+// ===================================
+// 4. LOGISTIC REGRESSION
+// ===================================
+
+function sigmoid(z) {
+    if (z >= 0) {
+        return 1 / (1 + Math.exp(-z));
+    }
+
+    const e = Math.exp(z);
+    return e / (1 + e);
+}
+
+function trainModel() {
+
+    if (students.length < 2) {
+        alert("Add at least two students.");
+        return;
+    }
+
+    const hasA = students.some(s => s.target === 0);
+    const hasB = students.some(s => s.target === 1);
+
+    if (!hasA || !hasB) {
+        alert("Add both Female and Male records.");
+        return;
+    }
+
+    const iterations = Number(
+        document.getElementById("iterations").value
+    );
+
+    if (!Number.isInteger(iterations) ||
+        iterations < 100 || iterations > 10000) {
+        alert("Iterations must be between 100 and 10000.");
+        return;
+    }
+
+    const start = performance.now();
+
+    const X = students.map(s =>
+        s.sex === "Male" ? 1 : 0
+    );
+
+    const Y = students.map(s => s.target);
+
+    let w = 0;
+    let b = 0;
+
+    const learningRate = 0.1;
+    const n = X.length;
+    const losses = [];
+
+    // Gradient descent training
+
+    for (let i = 0; i < iterations; i++) {
+
+        let dw = 0;
+        let db = 0;
+        let loss = 0;
+
+        for (let j = 0; j < n; j++) {
+
+            const p = sigmoid(w * X[j] + b);
+
+            dw += (p - Y[j]) * X[j];
+            db += p - Y[j];
+
+            const safeP = Math.min(
+                Math.max(p, 1e-12), 1 - 1e-12
+            );
+
+            loss += -(
+                Y[j] * Math.log(safeP) +
+                (1-Y[j]) * Math.log(1-safeP)
+            );
+        }
+
+        dw /= n;
+        db /= n;
+        loss /= n;
+
+        w -= learningRate * dw;
+        b -= learningRate * db;
+
+        if (i % Math.max(1,Math.floor(iterations/100)) === 0) {
+            losses.push(loss);
+        }
+    }
+
+    const elapsed = performance.now() - start;
+
+    model = {w,b};
+
+    const probabilities = X.map(x =>
+        sigmoid(w*x+b)
+    );
+
+    const predictions = probabilities.map(p =>
+        p >= 0.5 ? 1 : 0
+    );
+
+    // Evaluation
+
+    let tp=0, tn=0, fp=0, fn=0;
+
+    for (let i=0; i<n; i++) {
+
+        if (Y[i]===1 && predictions[i]===1) tp++;
+        else if (Y[i]===0 && predictions[i]===0) tn++;
+        else if (Y[i]===0 && predictions[i]===1) fp++;
+        else fn++;
+    }
+
+    const accuracy = (tp+tn)/n;
+    const precision = tp+fp ? tp/(tp+fp) : 0;
+    const recall = tp+fn ? tp/(tp+fn) : 0;
+
+    // Display metrics
+
+    document.getElementById("accuracy").innerText =
+        (accuracy*100).toFixed(2)+"%";
+
+    document.getElementById("precision").innerText =
+        (precision*100).toFixed(2)+"%";
+
+    document.getElementById("recall").innerText =
+        (recall*100).toFixed(2)+"%";
+
+    document.getElementById("time").innerText =
+        elapsed.toFixed(3)+" ms";
+
+    document.getElementById("trainingInfo").innerText =
+        `Records: ${n} | Iterations: ${iterations} |
+         Weight: ${w.toFixed(4)} | Bias: ${b.toFixed(4)}`;
+
+    document.getElementById("trainingResult")
+        .classList.remove("hidden");
+
+    document.getElementById("matrix").innerHTML = `
+        <b>Confusion Matrix</b>
+        <table>
+        <tr><th></th><th>Predicted A</th>
+        <th>Predicted B</th></tr>
+        <tr><th>Actual A</th><td>${tn}</td><td>${fp}</td></tr>
+        <tr><th>Actual B</th><td>${fn}</td><td>${tp}</td></tr>
+        </table>
+    `;
+
+    // Prediction table
+
+    document.getElementById("predictions").innerHTML =
+        students.map((s,i) => {
+
+            const actual = Y[i];
+            const predicted = predictions[i];
+
+            return `
+            <tr>
+            <td>${escapeHTML(s.name)}</td>
+            <td>${actual===0 ? "A":"B"}</td>
+            <td>${predicted===0 ? "A":"B"}</td>
+            <td>${(probabilities[i]*100).toFixed(2)}%</td>
+            <td>${actual===predicted ? "Correct":"Incorrect"}</td>
+            </tr>
+            `;
+        }).join("");
+
+    drawLoss(losses);
+}
+
+// ===================================
+// 5. LOSS GRAPH
+// ===================================
+
+function drawLoss(losses) {
+
+    const canvas = document.getElementById("lossChart");
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if (!losses.length) return;
+
+    const max = Math.max(...losses,0.01);
+    const min = 0;
+
+    ctx.beginPath();
+    ctx.strokeStyle = "#2563eb";
+    ctx.lineWidth = 3;
+
+    losses.forEach((v,i) => {
+
+        const x = 40 + i *
+            (canvas.width-70)/Math.max(1,losses.length-1);
+
+        const y = canvas.height-30 -
+            (v-min)/(max-min)*(canvas.height-60);
+
+        if(i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+    });
+
+    ctx.stroke();
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "13px Arial";
+    ctx.fillText("Training Loss",10,18);
+    ctx.fillText("Iterations →",canvas.width-100,canvas.height-5);
+}
+
+// ===================================
+// 6. NEW PREDICTION
+// ===================================
+
+function predictNew() {
+
+    if (!model) {
+        alert("Train the model first!");
+        return;
+    }
+
+    const name = document.getElementById("newName")
+        .value.trim();
+
+    const sex = document.getElementById("newSex").value;
+
+    if (!name || !sex) {
+        alert("Enter name and sex.");
+        return;
+    }
+
+    const x = sex === "Male" ? 1 : 0;
+
+    const probabilityB = sigmoid(
+        model.w*x+model.b
+    );
+
+    const result = probabilityB >= 0.5 ? "B" : "A";
+
+    const confidence = result === "B"
+        ? probabilityB
+        : 1-probabilityB;
+
+    const box = document.getElementById("predictionResult");
+
+    box.innerHTML = `
+        <h3>Prediction Result</h3>
+        Name: ${escapeHTML(name)}<br>
+        Sex: ${sex}<br>
+        Predicted Class: <b>${result}</b><br>
+        Probability of Class B:
+        ${(probabilityB*100).toFixed(2)}%<br>
+        Probability of Class A:
+        ${((1-probabilityB)*100).toFixed(2)}%<br>
+        Predicted class probability:
+        ${(confidence*100).toFixed(2)}%
+    `;
+
+    box.classList.remove("hidden");
+}
+
+// ===================================
+// 7. EXPORT DATA
+// ===================================
+
+function downloadCSV() {
+
+    const rows = [
+        ["Name","Sex","Class"],
+        ...students.map(s => [
+            s.name,s.sex,s.target===0?"A":"B"
+        ])
+    ];
+
+    const csv = rows.map(row =>
+        row.map(value =>
+            '"' + String(value).replace(/"/g,'""') + '"'
+        ).join(",")
+    ).join("\n");
+
+    const blob = new Blob(
+        [csv],
+        {type:"text/csv;charset=utf-8"}
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "student_dataset.csv";
+    a.click();
+
+    URL.revokeObjectURL(url);
+}
+
+function resetResults() {
+    ["accuracy","precision","recall","time"]
+    .forEach(id => document.getElementById(id).innerText="--");
+
+    document.getElementById("trainingResult")
+        .classList.add("hidden");
+
+    document.getElementById("predictions").innerHTML="";
+    document.getElementById("matrix").innerText="Train the model first.";
+
+    document.getElementById("predictionResult")
+        .classList.add("hidden");
+
+    drawLoss([]);
+}
+
+// ===================================
+// INITIALIZE
+// ===================================
+
+renderData();
+
+</script>
+</body>
+</html>
